@@ -1,0 +1,11 @@
+node_modules
+client/node_modules
+client/dist
+logs
+.env
+.git
+.gitignore
+**/.gitignore
+*.md
+**/*.md
+.dockerignore

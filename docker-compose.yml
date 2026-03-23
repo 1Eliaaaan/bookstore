@@ -1,0 +1,57 @@
+services:
+  # ── MongoDB ──────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: bookstore-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - bookstore-net
+
+  # ── Backend API ──────────────────────────────────
+  api:
+    build: .
+    container_name: bookstore-api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/bookstore
+      - JWT_SECRET=bookstore_super_secret_key_2026
+      - JWT_EXPIRES_IN=24h
+      - NODE_ENV=production
+    depends_on:
+      - mongo
+    networks:
+      - bookstore-net
+
+  # ── Frontend (dev only) ─────────────────────────
+  client:
+    image: node:22-slim
+    container_name: bookstore-frontend
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: sh -c "npm install && npx vite --host 0.0.0.0 --port 5173"
+    environment:
+      - VITE_API_URL=http://localhost:5000
+    depends_on:
+      - api
+    networks:
+      - bookstore-net
+    profiles:
+      - dev
+
+volumes:
+  mongo-data:
+
+networks:
+  bookstore-net:
+    driver: bridge
